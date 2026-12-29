@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOC Şəbəkə Təhlükəsizliyi və Port Analiz Paneli</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #060b14; color: #e2e8f0; line-height: 1.5; }
+  header { background: linear-gradient(90deg, #0b1324 0%, #162238 100%); border-bottom: 1px solid #26354d; padding: 16px 36px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .shield { width: 44px; height: 44px; background: linear-gradient(135deg, #2563eb, #06b6d4); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: #fff; box-shadow: 0 0 18px rgba(37, 99, 235, 0.45); }
+  .brand h1 { font-size: 19px; font-weight: 700; color: #f8fafc; }
+  .brand p { font-size: 12px; color: #94a3b8; }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .time-badge { background: #0f172a; border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; font-size: 12px; color: #94a3b8; }
+  .btn { border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; transition: 0.2s; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-outline { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+  .btn-outline:hover { background: #334155; }
+  .btn-auto-on { background: #059669; color: #fff; }
+  .container { max-width: 1280px; margin: 26px auto; padding: 0 20px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .card { background: #111b2e; border: 1px solid #24324a; border-radius: 10px; padding: 18px 20px; }
+  .card-title { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+  .card-val { font-size: 21px; font-weight: 700; color: #f8fafc; margin: 6px 0 2px; }
+  .card-foot { font-size: 12px; color: #64748b; }
+  .c-green { color: #34d399; }
+  .c-amber { color: #fbbf24; }
+  .c-red { color: #f87171; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; border-bottom: 1px solid #24324a; padding-bottom: 10px; flex-wrap: wrap; }
+  .tab-btn { background: transparent; color: #94a3b8; border: 1px solid transparent; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; transition: 0.2s; }
+  .tab-btn:hover { color: #e2e8f0; background: rgba(30, 41, 59, 0.5); }
+  .tab-btn.active { background: #1e293b; color: #38bdf8; border-color: #334155; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .panel { background: #111b2e; border: 1px solid #24324a; border-radius: 10px; overflow: hidden; }
+  .toolbar { padding: 16px 22px; border-bottom: 1px solid #24324a; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .filter-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .f-btn { background: #0b1324; color: #cbd5e1; border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+  .f-btn.active, .f-btn:hover { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .search-box { background: #0b1324; border: 1px solid #334155; color: #f8fafc; padding: 8px 14px; border-radius: 6px; font-size: 13px; width: 270px; }
+  .search-box:focus { outline: none; border-color: #38bdf8; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th { background: #0b1324; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 13px 20px; border-bottom: 1px solid #24324a; }
+  td { padding: 12px 20px; border-bottom: 1px solid #1c283d; font-size: 13px; vertical-align: middle; }
+  tbody tr { cursor: pointer; transition: background 0.15s; }
+  tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+  .highlight-row { background: rgba(37, 99, 235, 0.14); }
+  .sub-note { font-size: 11px; color: #64748b; }
+  .mono { font-family: Consolas, monospace; }
+  .port-num { font-weight: 700; color: #38bdf8; font-size: 14px; }
+  .badge { padding: 3px 9px; border-radius: 4px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .proto { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+  .risk-low { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+  .risk-med { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+  .risk-high { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+  .risk-lab { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+  .arch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; padding: 20px; }
+  .arch-card { background: #0b1324; border: 1px solid #24324a; border-radius: 8px; padding: 18px; }
+  .arch-card h3 { color: #38bdf8; font-size: 15px; margin-bottom: 8px; }
+  .arch-card p { color: #94a3b8; font-size: 13px; margin-bottom: 10px; }
+  .cmd-tag { background: #162238; color: #34d399; padding: 6px 10px; border-radius: 5px; font-family: Consolas, monospace; font-size: 12px; display: block; border: 1px solid #26354d; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; z-index: 999; padding: 20px; }
+  .modal-box { background: #111b2e; border: 1px solid #334155; border-radius: 12px; max-width: 500px; width: 100%; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #24324a; padding-bottom: 12px; margin-bottom: 16px; }
+  .modal-head h3 { color: #38bdf8; font-size: 18px; }
+  .close-btn { background: transparent; border: none; color: #94a3b8; font-size: 22px; cursor: pointer; }
+  .detail-row { margin-bottom: 12px; }
+  .detail-lbl { font-size: 11px; text-transform: uppercase; color: #94a3b8; margin-bottom: 3px; }
+  .detail-val { font-size: 14px; color: #f8fafc; background: #0b1324; padding: 10px 12px; border-radius: 6px; border: 1px solid #24324a; }
+  footer { text-align: center; padding: 24px; color: #64748b; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="shield">SOC</div>
+    <div>
+      <h1>Şəbəkə Təhlükəsizliyi və Port Analiz Paneli</h1>
+      <p>Kibertəhlükəsizlik Laboratoriyası &bull; Real-Vaxt Sistem Monitorinqi</p>
+    </div>
+  </div>
+  <div class="controls">
+    <span class="time-badge">Yeniləndi: 17:51:25</span>
+    <button id="autoBtn" class="btn btn-outline" onclick="toggleAuto()">Avto-Yeniləmə: Sönülü</button>
+    <button class="btn btn-outline" onclick="exportCSV()">CSV Yüklə</button>
+    <button class="btn btn-primary" onclick="location.reload()">İndi Yenilə</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="cards">
+    <div class="card">
+      <div class="card-title">Sistem / Hostname</div>
+      <div class="card-val">DESKTOP-L224E6Q</div>
+      <div class="card-foot">ƏS: Windows 11</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Əsas Şəbəkə IP</div>
+      <div class="card-val">192.168.0.107</div>
+      <div class="card-foot">Bütün IP-lər: 192.168.0.107, 192.168.56.1</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Açıq Portlar / Risk</div>
+      <div class="card-val">32 <span class="c-red" style="font-size:14px;">(4 yüksək risk)</span></div>
+      <div class="card-foot">TCP LISTENING rejimində</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Hədəf Lab (Port 3000)</div>
+      <div class="card-val c-green">Aktivdir (:3000)</div>
+      <div class="card-foot">OWASP Juice Shop Mühiti</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Təhlükəsizlik Balı</div>
+      <div class="card-val __SCORE_CLASS__">__SEC_SCORE__ / 100</div>
+      <div class="card-foot">Risk analiz göstəricisi</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="openTab(this, 'tabPorts')">Açıq Portlar (32)</button>
+    <button class="tab-btn" onclick="openTab(this, 'tabEst')">Aktiv Bağlantılar (ESTABLISHED)</button>
+    <button class="tab-btn" onclick="openTab(this, 'tabArch')">Lab Arxitekturası və Alətlər</button>
+  </div>
+
+  <div id="tabPorts" class="tab-content active">
+    <div class="panel">
+      <div class="toolbar">
+        <div class="filter-group">
+          <button class="f-btn active" onclick="filterRisk(this, 'all')">Hamısı</button>
+          <button class="f-btn" onclick="filterRisk(this, 'risk-lab')">Lab Portları (3000/8080)</button>
+          <button class="f-btn" onclick="filterRisk(this, 'risk-high')">Yüksək Risk</button>
+          <button class="f-btn" onclick="filterRisk(this, 'risk-med')">Orta Risk</button>
+        </div>
+        <input type="text" id="searchInput" class="search-box" onkeyup="applyFilters()" placeholder="Port, IP və ya xidmət axtar...">
+      </div>
+      <div class="table-wrap">
+        <table id="portsTable">
+          <thead>
+            <tr>
+              <th>Protokol</th>
+              <th>Yerli IP</th>
+              <th>Port</th>
+              <th>Xidmət və Təhlükəsizlik İzahı</th>
+              <th>Risk Səviyyəsi</th>
+              <th>PID</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class='' data-risk='risk-med'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>135</td><td><strong>Windows RPC Xidməti</strong><div class='sub-note'>Uzaqdan prosedur çağırışı</div></td><td><span class='badge risk-med'>Orta</span></td><td class='mono'>1512</td></tr>
+<tr class='' data-risk='risk-high'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>445</td><td><strong>Windows SMB Fayl Paylaşımı</strong><div class='sub-note'>SMB şəbəkə fayl paylaşımı</div></td><td><span class='badge risk-high'>Yüksək</span></td><td class='mono'>4</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>623</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>6184</td></tr>
+<tr class='highlight-row' data-risk='risk-lab'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>3000</td><td><strong>OWASP Juice Shop</strong><div class='sub-note'>Zəiflikləri test edilən veb tətbiq</div></td><td><span class='badge risk-lab'>Lab Hədəfi</span></td><td class='mono'>29968</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>5040</td><td><strong>Windows Daxili Xidmət</strong><div class='sub-note'>Lokal sistem komponenti</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>11124</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>7680</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>21780</td></tr>
+<tr class='highlight-row' data-risk='risk-lab'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>8080</td><td><strong>CyberSec Monitor (Bu Sayt)</strong><div class='sub-note'>Real-vaxt port analiz paneli</div></td><td><span class='badge risk-lab'>Lab Hədəfi</span></td><td class='mono'>30960</td></tr>
+<tr class='' data-risk='risk-med'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>9090</td><td><strong>Web / İdarəetmə Paneli</strong><div class='sub-note'>Alternativ HTTP xidməti</div></td><td><span class='badge risk-med'>Orta</span></td><td class='mono'>29968</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>16992</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>6184</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>49664</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>1216</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>49665</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>1152</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>49666</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>3588</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>49667</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>3608</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>49668</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>5996</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>49675</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>1200</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>0.0.0.0</td><td class='mono port-num'>62987</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>29152</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>127.0.0.1</td><td class='mono port-num'>6463</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>25568</td></tr>
+<tr class='' data-risk='risk-high'><td><span class='badge proto'>TCP</span></td><td class='mono'>192.168.0.107</td><td class='mono port-num'>139</td><td><strong>NetBIOS Sessiya Xidməti</strong><div class='sub-note'>Köhnə şəbəkə paylaşım protokolu</div></td><td><span class='badge risk-high'>Yüksək</span></td><td class='mono'>4</td></tr>
+<tr class='' data-risk='risk-high'><td><span class='badge proto'>TCP</span></td><td class='mono'>192.168.56.1</td><td class='mono port-num'>139</td><td><strong>NetBIOS Sessiya Xidməti</strong><div class='sub-note'>Köhnə şəbəkə paylaşım protokolu</div></td><td><span class='badge risk-high'>Yüksək</span></td><td class='mono'>4</td></tr>
+<tr class='' data-risk='risk-med'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>135</td><td><strong>Windows RPC Xidməti</strong><div class='sub-note'>Uzaqdan prosedur çağırışı</div></td><td><span class='badge risk-med'>Orta</span></td><td class='mono'>1512</td></tr>
+<tr class='' data-risk='risk-high'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>445</td><td><strong>Windows SMB Fayl Paylaşımı</strong><div class='sub-note'>SMB şəbəkə fayl paylaşımı</div></td><td><span class='badge risk-high'>Yüksək</span></td><td class='mono'>4</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>623</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>6184</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>7680</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>21780</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>16992</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>6184</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>49664</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>1216</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>49665</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>1152</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>49666</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>3588</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>49667</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>3608</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>49668</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>5996</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::]</td><td class='mono port-num'>49675</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>1200</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::1]</td><td class='mono port-num'>42050</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>4156</td></tr>
+<tr class='' data-risk='risk-low'><td><span class='badge proto'>TCP</span></td><td class='mono'>[::1]</td><td class='mono port-num'>49669</td><td><strong>Sistem / Dinamik Port</strong><div class='sub-note'>Standart daxili port</div></td><td><span class='badge risk-low'>Aşağı</span></td><td class='mono'>5764</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="tabEst" class="tab-content">
+    <div class="panel">
+      <div class="toolbar"><strong>Hazırda Qurulmuş Şəbəkə Sessiyaları (ESTABLISHED)</strong></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
